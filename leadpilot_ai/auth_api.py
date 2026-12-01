@@ -34,6 +34,30 @@ ALLOWED_PUBLIC = {'/api/auth/login', '/api/auth/setup-status'}
 # cookie-authenticated requests. For HTTPS deployments set LP_AUTH_ORIGINS.
 DEFAULT_ORIGINS = 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8001,http://localhost:8001'
 ORIGINS = {s.strip().rstrip('/') for s in os.environ.get('LP_AUTH_ORIGINS', DEFAULT_ORIGINS).split(',') if s.strip()}
+
+# LeadPilot Vercel origin allowlist (managed patch)
+# Accept hostnames supplied by Vercel environment variables.
+# Explicit custom domains can be set using LP_AUTH_ORIGINS.
+
+for _lp_host_var in (
+    "VERCEL_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+    "VERCEL_BRANCH_URL",
+):
+    _lp_host = os.environ.get(_lp_host_var, "").strip().lower()
+
+    if _lp_host.startswith("https://"):
+        _lp_host = _lp_host[8:]
+
+    _lp_host = _lp_host.rstrip("/")
+
+    if (
+        _lp_host
+        and "." in _lp_host
+        and all(ch.isalnum() or ch in ".-" for ch in _lp_host)
+    ):
+        ORIGINS.add("https://" + _lp_host)
+
 ATTEMPT_WINDOW = 600  # seconds
 MAX_FAILURES = 8
 _failures: dict[str, list[float]] = {}
